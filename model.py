@@ -1,0 +1,26 @@
+"""
+Vision-Language Model from Scratch in PyTorch
+
+Assembled from your step-by-step solutions.
+"""
+
+import numpy as np
+
+# Step 1 - split_image_into_patches
+import torch
+
+def split_image_into_patches(image, patch_size):
+    """Split an image tensor (B, C, H, W) into a sequence of (patch_size, patch_size) patches.
+
+    Returns a tensor of shape (B, num_patches, C, patch_size, patch_size) in row-major order.
+    """
+    # TODO: split the (B, C, H, W) image into (B, num_patches, C, patch_size, patch_size).
+    B, C, H, W = image.shape
+    # crop the images to (B, C, patch_row, patch_col, patch_size, patch_size), first height, then width
+    patches = image.unfold(2, patch_size, patch_size).unfold(3, patch_size, patch_size)
+    # reshape the patches so that is can read RGB from left to right
+    patches = patches.permute(0, 2, 3, 1, 4, 5)
+    N = (H // patch_size) * (W // patch_size)
+    return torch.reshape(patches, (B, N, C, patch_size, patch_size))
+    pass
+
