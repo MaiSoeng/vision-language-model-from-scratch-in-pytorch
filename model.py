@@ -40,3 +40,12 @@ def linear_projection(x, weight, bias):
     return x @ weight.T + bias
     pass
 
+# Step 4 - project_patches_to_embeddings
+import torch
+
+def project_patches_to_embeddings(flat_patches, patch_proj_weight, patch_proj_bias):
+    # TODO: Linearly project flattened image patches into the ViT embedding dimension.
+    y = linear_projection(flat_patches, patch_proj_weight, patch_proj_bias)
+    return y
+    pass
+
