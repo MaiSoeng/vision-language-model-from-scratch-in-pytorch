@@ -24,3 +24,10 @@ def split_image_into_patches(image, patch_size):
     return torch.reshape(patches, (B, N, C, patch_size, patch_size))
     pass
 
+# Step 2 - flatten_patches
+def flatten_patches(patches):
+    # TODO: flatten each patch's channel and spatial dims into one vector, keep (B, N) leading dims.
+    B, num_patches, C, patch_size1, patch_size2 = patches.shape
+    return patches.reshape(B, num_patches, C * patch_size1 * patch_size2)
+    pass
+
