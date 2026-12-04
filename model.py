@@ -49,3 +49,20 @@ def project_patches_to_embeddings(flat_patches, patch_proj_weight, patch_proj_bi
     return y
     pass
 
+# Step 5 - prepend_class_token
+import torch
+
+def prepend_class_token(patch_embeddings, class_token):
+    """Prepend a learnable [CLS] token to the patch embedding sequence.
+
+    patch_embeddings: (B, num_patches, embed_dim)
+    class_token:      (1, 1, embed_dim)
+    returns:          (B, num_patches+1, embed_dim)
+    """
+    # TODO: prepend the [CLS] token to every sequence in the batch
+    B, N, D = patch_embeddings.shape
+    tok_expand = class_token.expand(B, 1, D)
+    patch = torch.cat((tok_expand, patch_embeddings), 1)
+    return patch
+    pass
+
