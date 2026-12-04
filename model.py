@@ -66,3 +66,12 @@ def prepend_class_token(patch_embeddings, class_token):
     return patch
     pass
 
+# Step 6 - add_position_embeddings
+import torch
+
+def add_position_embeddings(tokens, position_embeddings):
+    """Add learnable position embeddings to a (B, S, D) token sequence."""
+    # TODO: combine tokens (B, S, D) with position_embeddings (1, S, D) via broadcasting.
+    return tokens + position_embeddings
+    pass
+
