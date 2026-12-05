@@ -99,3 +99,13 @@ def scale_attention_scores(scores, d_head):
     return scores / math.sqrt(d_head)
     pass
 
+# Step 9 - apply_attention_mask
+def apply_attention_mask(scores, mask):
+    # TODO: add an additive mask (0 = allowed, -inf = blocked) to attention scores.
+    if mask is None:
+        scores = scores
+    else:
+        scores = scores + mask
+    return scores
+    pass
+
