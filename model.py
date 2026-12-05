@@ -75,3 +75,17 @@ def add_position_embeddings(tokens, position_embeddings):
     return tokens + position_embeddings
     pass
 
+# Step 7 - compute_attention_scores
+import torch
+
+def compute_attention_scores(q, k):
+    """Compute raw attention scores Q @ K^T.
+
+    q: (..., Sq, d_head)
+    k: (..., Sk, d_head)
+    returns: (..., Sq, Sk)
+    """
+    # TODO: compute the raw attention scores as Q times K-transpose
+    return torch.matmul(q, torch.transpose(k, -2, -1))
+    pass
+
