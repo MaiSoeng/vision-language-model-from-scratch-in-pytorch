@@ -154,3 +154,14 @@ def split_into_heads(x, num_heads):
     return x.transpose(1, 2)
     pass
 
+# Step 14 - merge_heads
+import torch
+
+def merge_heads(x):
+    """Merge (B, num_heads, S, d_head) back to (B, S, num_heads*d_head)."""
+    # TODO: merge the multi-head dimension back into the model dimension
+    B, num_heads, S, d_head = x.shape
+    x = x.transpose(1, 2)
+    return x.reshape(B, S, num_heads * d_head)
+    pass
+
