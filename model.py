@@ -89,3 +89,13 @@ def compute_attention_scores(q, k):
     return torch.matmul(q, torch.transpose(k, -2, -1))
     pass
 
+# Step 8 - scale_attention_scores
+import torch
+import math
+
+def scale_attention_scores(scores, d_head):
+    """Scale raw attention scores so softmax inputs stay well-conditioned."""
+    # TODO: Divide raw attention scores by a constant derived from d_head.
+    return scores / math.sqrt(d_head)
+    pass
+
