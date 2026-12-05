@@ -118,3 +118,12 @@ def attention_softmax(masked_scores):
     return torch.softmax(masked_scores, dim = -1)
     pass
 
+# Step 11 - attention_context
+import torch
+
+def attention_context(attn_weights, v):
+    """Combine attention weights with values to produce context vectors."""
+    # TODO: return a tensor of shape (..., Sq, d_head) from attn_weights and v
+    return attn_weights @ v
+    pass
+
