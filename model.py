@@ -127,3 +127,18 @@ def attention_context(attn_weights, v):
     return attn_weights @ v
     pass
 
+# Step 12 - scaled_dot_product_attention
+import torch
+
+def scaled_dot_product_attention(q, k, v, mask=None):
+    """Compose score, scale, mask, softmax, and context into full attention."""
+    # TODO: compose the five attention primitives into a single forward pass.
+    _, Sq, d_head = q.shape
+    scores = compute_attention_scores(q, k)
+    scaled_scores = scale_attention_scores(scores, d_head)
+    masked_scores = apply_attention_mask(scaled_scores, mask)
+    probs = attention_softmax(masked_scores)
+    values = attention_context(probs, v)
+    return values
+    pass
+
