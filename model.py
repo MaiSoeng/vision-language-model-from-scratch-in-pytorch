@@ -263,3 +263,13 @@ def mlp_block(x, params):
     return second_x
     pass
 
+# Step 24 - compute_layernorm_stats
+import torch
+
+def compute_layernorm_stats(x, eps=1e-5):
+    # TODO: return (mean, var) along the last dim, each with shape (..., 1).
+    mean = torch.mean(x, -1, keepdim=True)
+    var = torch.var(x, -1, keepdim=True, correction=0)
+    return mean, var
+    pass
+
