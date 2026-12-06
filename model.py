@@ -252,3 +252,14 @@ def mlp_second_layer(h, w2, b2):
     return linear_projection(h, w2, b2)
     pass
 
+# Step 23 - mlp_block
+import torch
+
+def mlp_block(x, params):
+    """Two-layer position-wise MLP with GELU between the layers."""
+    # TODO: Assemble the position-wise two-layer MLP block with GELU between layers.
+    first_x = mlp_first_layer(x, params['w1'], params['b1'])
+    second_x = mlp_second_layer(first_x, params['w2'], params['b2'])
+    return second_x
+    pass
+
