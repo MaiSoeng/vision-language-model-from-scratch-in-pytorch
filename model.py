@@ -273,3 +273,15 @@ def compute_layernorm_stats(x, eps=1e-5):
     return mean, var
     pass
 
+# Step 25 - layer_norm
+import torch
+
+def layer_norm(x, gamma, beta, eps=1e-5):
+    # TODO: normalize the last dim of x and apply learnable scale gamma and shift beta
+    mean, var = compute_layernorm_stats(x, eps)
+    x_hat = (x - mean) / torch.sqrt(eps + var)
+    y = x_hat * gamma + beta
+    return y
+
+    pass
+
