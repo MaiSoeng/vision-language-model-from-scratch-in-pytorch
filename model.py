@@ -174,3 +174,14 @@ def project_qkv(x, wq, bq, wk, bk, wv, bv):
     return q, k, v
     pass
 
+# Step 16 - split_qkv_into_heads
+import torch
+
+def split_qkv_into_heads(q, k, v, num_heads):
+    # TODO: reshape q, k, v from (B, S, d_model) into (B, num_heads, S, d_head) each
+    q = split_into_heads(q, num_heads)
+    k = split_into_heads(k, num_heads)
+    v = split_into_heads(v, num_heads)
+    return q, k, v
+    pass
+
