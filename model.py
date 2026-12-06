@@ -244,3 +244,11 @@ def mlp_first_layer(x, w1, b1):
     return gelu_x
     pass
 
+# Step 22 - mlp_second_layer
+import torch
+
+def mlp_second_layer(h, w2, b2):
+    # TODO: project the MLP hidden activations back down to d_model using w2 and b2
+    return linear_projection(h, w2, b2)
+    pass
+
