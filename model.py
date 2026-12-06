@@ -165,3 +165,12 @@ def merge_heads(x):
     return x.reshape(B, S, num_heads * d_head)
     pass
 
+# Step 15 - project_qkv
+def project_qkv(x, wq, bq, wk, bk, wv, bv):
+    # TODO: project x into separate query, key, and value tensors using three linear layers.
+    q = linear_projection(x, wq, bq)
+    k = linear_projection(x, wk, bk)
+    v = linear_projection(x, wv, bv)
+    return q, k, v
+    pass
+
