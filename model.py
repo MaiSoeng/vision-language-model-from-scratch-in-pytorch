@@ -210,3 +210,16 @@ def merge_and_output_project(context_heads, wo, bo):
     return linear_projection(x, wo, bo)
     pass
 
+# Step 19 - multi_head_self_attention
+import torch
+
+def multi_head_self_attention(x, params, num_heads, mask=None):
+    """Run full multi-head self-attention: QKV proj, head split, attention, merge, output proj."""
+    # TODO: compose project_qkv, split_qkv_into_heads, multi_head_attention_scores, merge_and_output_project.
+    q, k, v = project_qkv(x, params['wq'], params['bq'], params['wk'], params['bk'], params['wv'], params['bv'])
+    q_h, k_h, v_h = split_qkv_into_heads(q, k, v, num_heads)
+    context_heads = multi_head_attention_scores(q_h, k_h, v_h, mask)
+    x = merge_and_output_project(context_heads, params['wo'], params['bo'])
+    return x
+    pass
+
