@@ -294,3 +294,15 @@ def residual_add(residual, sublayer_output):
     return sublayer_output + residual
     pass
 
+# Step 27 - pre_norm_sublayer
+import torch
+
+def pre_norm_sublayer(x, gamma, beta, sublayer_fn):
+    """Apply pre-norm: LN(x) -> sublayer -> add residual x."""
+    # TODO: layer-normalize x, run sublayer_fn on it, then add the residual
+    ln_x = layer_norm(x, gamma, beta, eps=1e-5)
+    sublayer_x = sublayer_fn(ln_x)
+    y = residual_add(x, sublayer_x)
+    return y
+    pass
+
