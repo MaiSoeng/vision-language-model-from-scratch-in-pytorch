@@ -200,3 +200,13 @@ def multi_head_attention_scores(q_h, k_h, v_h, mask=None):
     return values
     pass
 
+# Step 18 - merge_and_output_project
+import torch
+
+def merge_and_output_project(context_heads, wo, bo):
+    """Merge heads back to d_model and apply the output projection."""
+    # TODO: merge multi-head context to (B, S, d_model) then apply linear projection with wo, bo
+    x = merge_heads(context_heads)
+    return linear_projection(x, wo, bo)
+    pass
+
