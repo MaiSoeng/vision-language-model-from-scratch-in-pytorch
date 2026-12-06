@@ -233,3 +233,14 @@ def gelu_activation(x):
     return gelu
     pass
 
+# Step 21 - mlp_first_layer
+import torch
+
+def mlp_first_layer(x, w1, b1):
+    """Apply the first linear layer of the MLP block followed by GELU."""
+    # TODO: project x to the feed-forward dimension and apply GELU
+    linear_x = linear_projection(x, w1, b1)
+    gelu_x = gelu_activation(linear_x)
+    return gelu_x
+    pass
+
