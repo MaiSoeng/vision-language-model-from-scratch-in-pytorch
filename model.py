@@ -397,3 +397,13 @@ def build_token_vocabulary(texts, image_token='<image>', pad_token='<pad>'):
     return token_ids
     pass
 
+# Step 35 - encode_text_to_ids
+def encode_text_to_ids(text, vocab):
+    # TODO: split text on whitespace and map each token to its vocab id
+    vocab_ids = []
+    for word in text.split():
+        vocab_ids.append(vocab[word])
+
+    return vocab_ids
+    pass
+
