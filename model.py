@@ -450,3 +450,18 @@ def add_text_position_embeddings(text_embeddings, position_embeddings):
     
     pass
 
+# Step 38 - find_image_placeholder_positions
+import torch
+
+def find_image_placeholder_positions(token_ids, image_token_id):
+    """Return a list of indices where token_ids == image_token_id."""
+    # TODO: scan token_ids and return every position whose value equals image_token_id
+    image_id = []
+    
+    for idx in range(len(token_ids)):
+        if token_ids[idx] == image_token_id:
+            image_id.append(idx)
+    
+    return image_id
+    pass
+
