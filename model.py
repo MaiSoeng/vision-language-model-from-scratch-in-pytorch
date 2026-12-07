@@ -325,3 +325,17 @@ def vision_encoder_block(x, block_params, num_heads):
     return z
     pass
 
+# Step 29 - vision_encoder
+import torch
+
+def vision_encoder(patch_sequence, encoder_params, num_heads):
+    """Stack ViT encoder blocks then apply a final layer norm to the patch sequence."""
+    # TODO: run patch_sequence through every block in encoder_params['blocks'], then final layer norm.
+    # run the block loop
+    for block in encoder_params['blocks']:
+        patch_sequence = vision_encoder_block(patch_sequence, block, num_heads)
+
+    ln_z = layer_norm(patch_sequence, encoder_params['final_ln_gamma'], encoder_params['final_ln_beta'], eps=1e-5)
+    return ln_z
+    pass
+
