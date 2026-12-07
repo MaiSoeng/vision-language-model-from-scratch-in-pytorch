@@ -379,3 +379,21 @@ def vision_language_projector(patch_features, params):
     return second_result
     pass
 
+# Step 34 - build_token_vocabulary
+def build_token_vocabulary(texts, image_token='<image>', pad_token='<pad>'):
+    # TODO: Build a whitespace token-to-id vocabulary with pad at 0 and image token at 1.
+    token_ids = {pad_token: 0, image_token: 1}
+
+    # no duplicate words
+    words = set()
+    for text in texts:
+        # split the text and update
+        words.update(text.split())
+
+    for word in sorted(words):
+        if word not in token_ids:
+            token_ids[word] = len(token_ids)
+
+    return token_ids
+    pass
+
