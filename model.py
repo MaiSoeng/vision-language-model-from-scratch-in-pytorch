@@ -339,3 +339,13 @@ def vision_encoder(patch_sequence, encoder_params, num_heads):
     return ln_z
     pass
 
+# Step 30 - extract_patch_features
+import torch
+
+def extract_patch_features(encoder_output):
+    """Drop the [CLS] token from a ViT encoder output of shape (B, num_patches+1, d_model)."""
+    # TODO: drop the class token and return only patch feature tokens
+    B, S, D = encoder_output.shape
+    return encoder_output[0:B, 1:S, 0:D]
+    pass
+
