@@ -306,3 +306,22 @@ def pre_norm_sublayer(x, gamma, beta, sublayer_fn):
     return y
     pass
 
+# Step 28 - vision_encoder_block
+import torch
+
+def vision_encoder_block(x, block_params, num_heads):
+    # TODO: pre-norm MHSA sublayer, then pre-norm MLP sublayer, both with residuals.
+    # the pre-norm MHSA sublayer: y = x + Attn(LN(x))
+    attn_params = block_params['attn']
+    def attn_layer(ln_x):
+        return multi_head_self_attention(x, attn_params, num_heads, mask=None)
+    y = pre_norm_sublayer(x, block_params['ln1_gamma'], block_params['ln1_beta'], attn_layer)
+
+    # the pre-norm MLP sublayer
+    mlp_params = block_params['mlp']
+    def mlp_layer(x):
+        return mlp_block(x, mlp_params)
+    z = pre_norm_sublayer(y, block_params['ln2_gamma'], block_params['ln2_beta'], mlp_layer)
+    return z
+    pass
+
