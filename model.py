@@ -368,3 +368,14 @@ def projector_second_layer(hidden, w2, b2):
     return hidden @ w2 + b2
     pass
 
+# Step 33 - vision_language_projector
+import torch
+
+def vision_language_projector(patch_features, params):
+    """Map (N, D_vision) patch features to (N, D_lang) image tokens."""
+    # TODO: chain the two projector layers using params 'w1','b1','w2','b2'.
+    first_result = projector_first_layer(patch_features, params['w1'], params['b1'])
+    second_result = projector_second_layer(first_result, params['w2'], params['b2'])
+    return second_result
+    pass
+
