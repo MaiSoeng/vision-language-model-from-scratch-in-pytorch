@@ -433,3 +433,20 @@ def embed_token_ids(token_ids, embedding_matrix):
     return embed_tok_ids 
     pass
 
+# Step 37 - add_text_position_embeddings
+import torch
+
+def add_text_position_embeddings(text_embeddings, position_embeddings):
+    """Add learnable position embeddings to text token embeddings.
+
+    text_embeddings: (T, D_lang)
+    position_embeddings: (T_max, D_lang) with T_max >= T
+    returns: (T, D_lang)
+    """
+    # TODO: add the first T rows of position_embeddings to text_embeddings
+    T, D_lang = text_embeddings.shape
+    pos_emb = position_embeddings[0:T, 0:D_lang]
+    return text_embeddings + pos_emb
+    
+    pass
+
