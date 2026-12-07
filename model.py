@@ -349,3 +349,13 @@ def extract_patch_features(encoder_output):
     return encoder_output[0:B, 1:S, 0:D]
     pass
 
+# Step 31 - projector_first_layer
+import torch
+
+def projector_first_layer(patch_features, w1, b1):
+    # TODO: apply the first projector linear layer followed by GELU
+    y = patch_features @ w1 + b1
+    gelu_y = gelu_activation(y)
+    return gelu_y
+    pass
+
