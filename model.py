@@ -524,3 +524,24 @@ def build_causal_mask(seq_len):
     return torch.triu(mask, diagonal=1)
     pass
 
+# Step 43 - decoder_block
+def decoder_block(x, params, causal_mask):
+    # TODO: run a pre-norm masked self-attention sublayer then a pre-norm MLP sublayer over x.
+    # self-attention sublayer
+    attn_params = params['attn']
+    def attn_layer(x):
+        multi_head_y = multi_head_self_attention(x.unsqueeze(0), attn_params, params['num_heads'], causal_mask)
+        return multi_head_y.squeeze(0)
+    
+    attn_y = pre_norm_sublayer(x, params['ln1']['gamma'], params['ln1']['beta'], attn_layer)
+    
+    # mlp sublayer
+    mlp_params = params['mlp']
+    def mlp_layer(x):
+        return mlp_block(x, mlp_params)
+    
+    mlp_y = pre_norm_sublayer(attn_y, params['ln2']['gamma'], params['ln2']['beta'], mlp_layer)
+    
+    return mlp_y
+    pass
+
