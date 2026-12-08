@@ -484,6 +484,6 @@ def insert_image_tokens(text_embeddings, image_tokens, placeholder_position):
 
     # easy approach
     return torch.cat((text_embeddings[0:placeholder_position, :], 
-    image_tokens, text_embeddings[placeholder_position+1:, :]), dim=0)
+    image_tokens, text_embeddings[placeholder_position+1:, :]), 0)
     pass
 
