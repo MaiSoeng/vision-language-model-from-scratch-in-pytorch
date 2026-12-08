@@ -564,3 +564,9 @@ def final_layer_norm(x, gamma, beta):
     return layer_norm(x, gamma, beta, eps=1e-5)
     pass
 
+# Step 46 - language_model_head
+def language_model_head(x, w_out, b_out):
+    # TODO: project hidden states (L, D) to vocabulary logits (L, V) using w_out and b_out
+    return x @ w_out + b_out
+    pass
+
