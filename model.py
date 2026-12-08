@@ -499,3 +499,18 @@ def build_multimodal_embeddings(token_ids, image_tokens, embedding_matrix, posit
     return multi_embed
     pass
 
+# Step 41 - build_label_tensor
+import torch
+
+def build_label_tensor(token_ids, image_token_id, pad_token_id, num_image_tokens, ignore_index=-100):
+    """Build the label tensor aligned to the fused multimodal sequence."""
+    # TODO: expand image placeholders, mask image and pad positions with ignore_index
+    image_ids = find_image_placeholder_positions(token_ids, image_token_id)
+    labels = token_ids.masked_fill(token_ids == pad_token_id, ignore_index)
+    image_label = token_ids.new_full((num_image_tokens,), ignore_index)
+
+    for p in reversed(image_ids):
+        labels = torch.cat((labels[:p], image_label, labels[p+1:]), 0)
+    return labels
+    pass
+
