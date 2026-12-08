@@ -465,3 +465,25 @@ def find_image_placeholder_positions(token_ids, image_token_id):
     return image_id
     pass
 
+# Step 39 - insert_image_tokens
+import torch
+
+def insert_image_tokens(text_embeddings, image_tokens, placeholder_position):
+    """Splice image tokens into the text embedding sequence at the placeholder slot."""
+    # TODO: replace text_embeddings[placeholder_position] with the N image_tokens rows
+    # difficult approach
+    '''
+    T, D = text_embeddings.shape
+    N, _ = image_tokens.shape
+    splice_embed = torch.zeros(T-1+N, D)
+    splice_embed[0:placeholder_position, :] = text_embeddings[0:placeholder_position, :]
+    splice_embed[placeholder_position+N:T-1+N, :] = text_embeddings[placeholder_position+1:T, :]
+    splice_embed[placeholder_position:placeholder_position+N] = image_tokens
+    return splice_embed
+    '''
+
+    # easy approach
+    return torch.cat((text_embeddings[0:placeholder_position, :], 
+    image_tokens, text_embeddings[placeholder_position+1:, :]), dim=0)
+    pass
+
