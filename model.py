@@ -570,3 +570,24 @@ def language_model_head(x, w_out, b_out):
     return x @ w_out + b_out
     pass
 
+# Step 47 - encode_image_to_tokens
+def encode_image_to_tokens(image, vision_params, projector_params):
+    # TODO: add a batch dim if needed, then compose the full pipeline:
+    # split -> flatten -> project -> prepend class token -> add positions
+    # -> vision encoder -> drop class token -> projector, and squeeze the batch dim.
+    image = image.unsqueeze(0)
+    image_patch = split_image_into_patches(image, vision_params['patch_size'])
+    flat_patch = flatten_patches(image_patch)
+    patch_embeddings = project_patches_to_embeddings(flat_patch, 
+    vision_params['patch_proj_weight'], 
+    vision_params['patch_proj_bias'])
+    patch_tokens = prepend_class_token(patch_embeddings, vision_params['class_token'])
+    patch_sequence = add_position_embeddings(patch_tokens, vision_params['position_embeddings'])
+    ln_z = vision_encoder(patch_sequence, vision_params, vision_params['num_heads'])
+    patch_features = extract_patch_features(ln_z)
+    lan_spa_tokens = vision_language_projector(patch_features, projector_params)
+    lan_spa_tokens = lan_spa_tokens.squeeze(0)
+
+    return lan_spa_tokens
+    pass
+
