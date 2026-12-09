@@ -581,13 +581,13 @@ def encode_image_to_tokens(image, vision_params, projector_params):
     patch_embeddings = project_patches_to_embeddings(flat_patch, 
     vision_params['patch_proj_weight'], 
     vision_params['patch_proj_bias'])
-    patch_tokens = prepend_class_token(patch_embeddings, vision_params['class_token'])
-    patch_sequence = add_position_embeddings(patch_tokens, vision_params['position_embeddings'])
-    ln_z = vision_encoder(patch_sequence, vision_params, vision_params['num_heads'])
-    patch_features = extract_patch_features(ln_z)
-    lan_spa_tokens = vision_language_projector(patch_features, projector_params)
-    lan_spa_tokens = lan_spa_tokens.squeeze(0)
+    tokens_with_cls = prepend_class_token(patch_embeddings, vision_params['class_token'])
+    patch_sequence = add_position_embeddings(tokens_with_cls, vision_params['position_embeddings'])
+    encoded_tokens = vision_encoder(patch_sequence, vision_params, vision_params['num_heads'])
+    patch_features = extract_patch_features(encoded_tokens)
+    image_tokens = vision_language_projector(patch_features, projector_params)
+    image_tokens = image_tokens.squeeze(0)
 
-    return lan_spa_tokens
+    return image_tokens
     pass
 
