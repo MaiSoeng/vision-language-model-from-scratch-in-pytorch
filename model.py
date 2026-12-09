@@ -612,3 +612,16 @@ def shift_logits_and_labels(logits, labels):
     return logits[:-1], labels[1:]
     pass
 
+# Step 50 - per_position_cross_entropy
+import torch
+
+def per_position_cross_entropy(shifted_logits, shifted_labels, ignore_index=-100):
+    """Per-position next-token cross-entropy with 0 at ignored positions."""
+    # TODO: log-softmax over vocab, gather target log-probs, zero out ignored positions
+    log_softmax = torch.log_softmax(shifted_logits, dim=1)
+    ignored = shifted_labels == ignore_index
+    safe_labels = shifted_labels.masked_fill(ignored, 0)
+    target_log = torch.gather(log_softmax, 1, safe_labels.unsqueeze(1)).squeeze(1)
+    return (-target_log).masked_fill(ignored, 0.0)
+    pass
+
