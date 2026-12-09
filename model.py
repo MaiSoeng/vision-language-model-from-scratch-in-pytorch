@@ -591,3 +591,16 @@ def encode_image_to_tokens(image, vision_params, projector_params):
     return image_tokens
     pass
 
+# Step 48 - vision_language_forward
+def vision_language_forward(image, token_ids, params):
+    # TODO: route image + token_ids through the full vision-language model and return (L, V) logits.
+    image_tokens = encode_image_to_tokens(image, params['vision'], params['projector'])
+    multi_embeddings = build_multimodal_embeddings(token_ids, image_tokens,
+    params['embedding'], params['pos_embedding'], params['image_token_id'])
+    causal_mask = build_causal_mask(multi_embeddings.shape[0])
+    masked_embeddings = language_model_decoder(multi_embeddings, params['decoder_blocks'], causal_mask)
+    ln_embeddings = final_layer_norm(masked_embeddings, params['final_ln']['gamma'], params['final_ln']['beta'])
+    logits = language_model_head(ln_embeddings, params['lm_head']['w_out'], params['lm_head']['b_out'])
+    return logits
+    pass
+
