@@ -625,3 +625,19 @@ def per_position_cross_entropy(shifted_logits, shifted_labels, ignore_index=-100
     return (-target_log).masked_fill(ignored, 0.0)
     pass
 
+# Step 51 - masked_mean_loss
+import torch
+
+def masked_mean_loss(per_position_losses, shifted_labels, ignore_index=-100):
+    """Average per-position losses over positions whose label != ignore_index."""
+    # TODO: average per_position_losses over positions where shifted_labels != ignore_index
+    keep_labels = shifted_labels != ignore_index
+    target_loss = per_position_losses[keep_labels]
+    
+    if target_loss.numel() == 0:
+        return target_loss.sum()
+
+    masked_mean = torch.mean(target_loss)
+    return masked_mean
+    pass
+
