@@ -674,3 +674,20 @@ def top_k_filter(logits, k):
     return filtered
     pass
 
+# Step 55 - sample_from_logits
+import torch
+
+def sample_from_logits(logits):
+    """Sample a token id from softmax(logits).
+
+    Args:
+        logits: 1D tensor of shape (V,)
+    Returns:
+        int token id
+    """
+    # TODO: turn logits into a categorical distribution and draw one token id
+    softmax_logits = torch.softmax(logits, dim=0)
+    token_id = torch.multinomial(softmax_logits, 1)
+    return token_id.item()
+    pass
+
