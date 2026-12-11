@@ -641,3 +641,11 @@ def masked_mean_loss(per_position_losses, shifted_labels, ignore_index=-100):
     return masked_mean
     pass
 
+# Step 52 - greedy_next_token
+def greedy_next_token(logits):
+    # TODO: return the int token id with the highest logit at the final position
+    max_idx = torch.argmax(logits, dim=1)
+    max_idx = max_idx[-1]
+    return max_idx.item()
+    pass
+
