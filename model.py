@@ -658,3 +658,19 @@ def apply_temperature(logits, temperature):
     return logits / temperature
     pass
 
+# Step 54 - top_k_filter
+import torch
+
+def top_k_filter(logits, k):
+    """Keep only the top-k logits; set all others to -inf."""
+    # TODO: keep top-k logits, replace the rest with -inf
+    if k > len(logits) or k == 0:
+        return logits
+    
+    top_k, top_idx = torch.topk(logits, k, -1)
+    filtered = torch.full_like(logits, float('-inf'))
+    filtered[top_idx] = logits[top_idx]
+    # filtered = filtered.scatter(dim=-1, index=top_idx, src=top_k)
+    return filtered
+    pass
+
