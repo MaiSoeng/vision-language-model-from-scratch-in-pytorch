@@ -702,14 +702,14 @@ def generate_caption(image, prompt_ids, params, max_new_tokens, temperature=1.0,
         new_logits = logits[-1]
 
         if do_sample is False:
-            token_idx = greedy_next_token(new_logits)
+            token_idx = greedy_next_token(logits)
         else:
             scaled_logits = apply_temperature(new_logits, temperature)
             filtered_logits = top_k_filter(scaled_logits, top_k)
             token_idx = sample_from_logits(filtered_logits)
         
-        token_ids = torch.cat((token_ids, torch.tensor(int[token_idx])))
+        token_ids = torch.cat((token_ids, torch.tensor([int(token_idx)])), 0)
 
-    return token_ids
+    return token_ids.tolist()
     pass
 
