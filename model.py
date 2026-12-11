@@ -649,3 +649,12 @@ def greedy_next_token(logits):
     return max_idx.item()
     pass
 
+# Step 53 - apply_temperature
+import torch
+
+def apply_temperature(logits, temperature):
+    """Scale logits by dividing by temperature."""
+    # TODO: return a tensor of logits rescaled by the temperature value
+    return logits / temperature
+    pass
+
