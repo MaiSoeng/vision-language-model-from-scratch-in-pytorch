@@ -644,7 +644,7 @@ def masked_mean_loss(per_position_losses, shifted_labels, ignore_index=-100):
 # Step 52 - greedy_next_token
 def greedy_next_token(logits):
     # TODO: return the int token id with the highest logit at the final position
-    max_idx = torch.argmax(logits, dim=1)
+    max_idx = torch.argmax(logits, dim=-1)
     max_idx = max_idx[-1]
     return max_idx.item()
     pass
@@ -689,5 +689,27 @@ def sample_from_logits(logits):
     softmax_logits = torch.softmax(logits, dim=0)
     token_id = torch.multinomial(softmax_logits, 1)
     return token_id.item()
+    pass
+
+# Step 56 - generate_caption
+def generate_caption(image, prompt_ids, params, max_new_tokens, temperature=1.0, top_k=0, do_sample=False):
+    # TODO: autoregressively generate token ids by repeatedly calling vision_language_forward.
+    token_ids = prompt_ids
+
+    # repeat 'max_new_tokens' steps
+    for step in range(max_new_tokens):
+        logits = vision_language_forward(image, token_ids, params)
+        new_logits = logits[-1]
+
+        if do_sample is False:
+            token_idx = greedy_next_token(new_logits)
+        else:
+            scaled_logits = apply_temperature(new_logits, temperature)
+            filtered_logits = top_k_filter(scaled_logits, top_k)
+            token_idx = sample_from_logits(filtered_logits)
+        
+        token_ids = torch.cat((token_ids, torch.tensor(int[token_idx])))
+
+    return token_ids
     pass
 
