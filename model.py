@@ -713,3 +713,126 @@ def generate_caption(image, prompt_ids, params, max_new_tokens, temperature=1.0,
     return token_ids.tolist()
     pass
 
+# Step 57 - initialize_vlm_parameters
+def initialize_vlm_parameters(config, seed=0):
+    # TODO: build the full params dict with leaf tensors requiring grad for every component.
+    generator = torch.manual_seed(seed)
+    params_dict = {'vision': None, 'projector': None, 'embedding': None, 
+    'pos_embedding': None, 'decoder_blocks': None, 'final_ln': None, 
+    'lm_head': None, 'image_token_id': None, 'num_image_tokens': None}
+
+    # parameters from config
+    d_vision = config['d_vision']
+    d_text = config['d_text']
+    vocab_size = config['vocab_size']
+    patch_dim = config['in_channels'] * config['patch_size']**2
+
+    # weight tensor
+    def weight_initialize(*shape):
+        return (
+            torch.empty(*shape)
+            .normal_(mean=0, std=0.02, generator=generator)
+            .requires_grad_(True)
+        )
+    
+    # linear layer
+    def linear_layer(d_in, d_out):
+        return {
+            'w': weight_initialize(d_in, d_out),
+            'b': torch.zeros(d_out, requires_grad=True)
+        }
+    
+    # layernorm
+    def layernorm_layer(d_model):
+        return {
+            'gamma': torch.ones(d_model, requires_grad=True),
+            'beta': torch.zeros(d_model, requires_grad=True)
+        }
+
+    # vision encoder: Attn, MLP, LayerNorms
+    params_dict['vision'] = {
+        'patch_proj': {
+            'weight': weight_initialize(d_vision, patch_dim),
+            'bias': torch.zeros(d_vision, requires_grad=True)
+        },
+        'cls_token': weight_initialize(1, 1, d_vision),
+        'pos_embedding': weight_initialize(
+            1, config['num_patches'] + 1, d_vision
+        ),
+        'blocks': [],
+        'final_ln': layernorm_layer(d_vision),
+    }
+
+    # vision encoder blocks
+    for _ in range(config['num_vision_layers']):
+        params_dict['vision']['blocks'].append({
+            'num_heads': config['num_vision_heads'],
+            'ln1': layernorm_layer(d_vision),
+            'attn': {
+                'q': linear_layer(d_vision, d_vision),
+                'k': linear_layer(d_vision, d_vision),
+                'v': linear_layer(d_vision, d_vision),
+                'out': linear_layer(d_vision, d_vision)
+            },
+            'ln2': layernorm_layer(d_vision),
+            'mlp': {
+                'first_linear': linear_layer(d_vision, config['mlp_hidden_vision']),
+                'second_linear': linear_layer(config['mlp_hidden_vision'], d_vision)
+            },
+        })
+    
+    # vision-language projector
+    params_dict['projector'] = {
+        'first_linear': linear_layer(d_vision, d_text),
+        'second_linear': linear_layer(d_text, d_text)
+    }
+
+    # token embedding
+    params_dict['embedding'] = {
+        weight_initialize(vocab_size, d_text)
+    }
+
+    # positional embedding
+    params_dict['pos_embedding'] = {
+        weight_initialize(config['max_text_len'], d_text)
+    }
+
+    # decoder block
+    params_dict['decoder_blocks'] = []
+    for _ in range(config['num_decoder_layers']):
+        params_dict['decoder_blocks'].append({
+            'num_heads': config['num_decoder_heads'],
+            'ln1': layernorm_layer(d_text),
+            'attn': {
+                'q': linear_layer(d_text, d_text),
+                'k': linear_layer(d_text, d_text),
+                'v': linear_layer(d_text, d_text),
+                'out': linear_layer(d_text, d_text)
+            },
+            'ln2': layernorm_layer(d_text),
+            'mlp': {
+                'first_linear': linear_layer(d_text, config['mlp_hidden_text']),
+                'second_linear': linear_layer(config['mlp_hidden_text'], d_text)
+            },
+        })
+    
+    # final layernorm
+    params_dict['final_ln'] = layernorm_layer(d_text)
+
+    # lm head
+    params_dict['lm_head'] = {
+        'w_out': weight_initialize(d_text, vocab_size),
+        'b_out': torch.zeros(vocab_size, requires_grad=True)
+    }
+
+    # image token id
+    params_dict['image_token_id'] = config.get(
+        'image_token_id', vocab_size - 1
+    )
+
+    # num image tokens
+    params_dict['num_image_tokens'] = config['num_image_tokens']
+
+    return params_dict
+    pass
+
