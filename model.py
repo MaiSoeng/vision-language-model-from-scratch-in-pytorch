@@ -766,12 +766,12 @@ def initialize_vlm_parameters(config, seed=0):
 
     # vision encoder: Attn, MLP, LayerNorms
     params_dict['vision'] = {
-        'patch_proj': {
-            'weight': weight_initialize(d_vision, patch_dim),
-            'bias': torch.zeros(d_vision, requires_grad=True)
-        },
-        'cls_token': weight_initialize(1, 1, d_vision),
-        'pos_embedding': weight_initialize(
+        'num_heads': num_vision_heads,
+        'patch_size': config['patch_size'],
+        'patch_proj_weight': weight_initialize(d_vision, patch_dim),
+        'patch_proj_bias': torch.zeros(d_vision, requires_grad=True),
+        'class_token': weight_initialize(1, 1, d_vision),
+        'position_embeddings': weight_initialize(
             1, num_patches + 1, d_vision
         ),
         'blocks': [],
