@@ -780,7 +780,7 @@ def initialize_vlm_parameters(config, seed=0):
     # vision encoder blocks
     for _ in range(num_vision_layers):
         params_dict['vision']['blocks'].append({
-            'num_heads': 'num_vision_heads',
+            'num_heads': num_vision_heads,
             'ln1': layernorm_layer(d_vision),
             'attn': {
                 'q': linear_layer(d_vision, d_vision),
@@ -802,14 +802,10 @@ def initialize_vlm_parameters(config, seed=0):
     }
 
     # token embedding
-    params_dict['embedding'] = {
-        weight_initialize(vocab_size, d_text)
-    }
+    params_dict['embedding'] = weight_initialize(vocab_size, d_text)
 
     # positional embedding
-    params_dict['pos_embedding'] = {
-        weight_initialize(max_text_len, d_text)
-    }
+    params_dict['pos_embedding'] = weight_initialize(max_text_len, d_text)
 
     # decoder block
     params_dict['decoder_blocks'] = []
