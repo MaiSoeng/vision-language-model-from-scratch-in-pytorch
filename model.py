@@ -867,3 +867,11 @@ def collect_parameters(params):
     return result
     pass
 
+# Step 59 - zero_gradients
+def zero_gradients(parameter_list):
+    # TODO: reset the .grad attribute of every parameter tensor to zero in place
+    for param in parameter_list:
+        if param.grad is not None:
+            param.grad.zero_()
+    pass
+
