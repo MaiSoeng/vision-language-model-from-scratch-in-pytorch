@@ -575,7 +575,8 @@ def encode_image_to_tokens(image, vision_params, projector_params):
     # TODO: add a batch dim if needed, then compose the full pipeline:
     # split -> flatten -> project -> prepend class token -> add positions
     # -> vision encoder -> drop class token -> projector, and squeeze the batch dim.
-    image = image.unsqueeze(0)
+    if image.ndim == 3:
+        image = image.unsqueeze(0)
     image_patch = split_image_into_patches(image, vision_params['patch_size'])
     flat_patch = flatten_patches(image_patch)
     patch_embeddings = project_patches_to_embeddings(flat_patch, 
@@ -873,5 +874,24 @@ def zero_gradients(parameter_list):
     for param in parameter_list:
         if param.grad is not None:
             param.grad.zero_()
+    pass
+
+# Step 60 - training_step
+def training_step(image, token_ids, labels, params, parameter_list, learning_rate):
+    """Run one optimization step: zero grads, forward, loss, backward, SGD update. Return the scalar loss."""
+    # TODO: zero grads, compute loss via the upstream helpers, backprop, then update each parameter in place
+    zero_gradients(parameter_list)
+    logits = vision_language_forward(image, token_ids, params)
+    shifted_logits, shifted_labels = shift_logits_and_labels(logits, labels)
+    per_position_losses = per_position_cross_entropy(shifted_logits, shifted_labels, ignore_index=-100)
+    loss = masked_mean_loss(per_position_losses, shifted_labels, ignore_index=-100)
+    loss.backward()
+
+    #for param in parameter_list:
+
+
+
+
+    return loss
     pass
 
