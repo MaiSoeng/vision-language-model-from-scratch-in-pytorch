@@ -727,8 +727,6 @@ def initialize_vlm_parameters(config, seed=0):
     vocab_size = config['vocab_size']
     patch_dim = 3 * config['patch_size']**2
 
-    num_patches = config.get('num_patches')
-
     num_vision_layers = config.get('num_vision_layers', config.get('n_layers_vision'))
 
     num_decoder_layers = config.get('num_decoder_layers', config.get('n_layers_decoder'))
