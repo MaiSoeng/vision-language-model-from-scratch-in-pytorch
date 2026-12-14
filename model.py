@@ -726,6 +726,7 @@ def initialize_vlm_parameters(config, seed=0):
     d_text = config.get('d_text', config.get('d_lang'))
     vocab_size = config['vocab_size']
     patch_dim = 3 * config['patch_size']**2
+    num_patches = (config['image_size'] // config['patch_size'])**2
 
     num_vision_layers = config.get('num_vision_layers', config.get('n_layers_vision'))
 
@@ -770,7 +771,7 @@ def initialize_vlm_parameters(config, seed=0):
         },
         'cls_token': weight_initialize(1, 1, d_vision),
         'pos_embedding': weight_initialize(
-            1, config['num_patches'] + 1, d_vision
+            1, num_patches + 1, d_vision
         ),
         'blocks': [],
         'final_ln': layernorm_layer(d_vision),
