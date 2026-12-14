@@ -723,9 +723,24 @@ def initialize_vlm_parameters(config, seed=0):
 
     # parameters from config
     d_vision = config['d_vision']
-    d_text = config['d_text']
+    d_text = config.get('d_text', config.get('d_lang'))
     vocab_size = config['vocab_size']
     patch_dim = config['in_channels'] * config['patch_size']**2
+
+    num_patches = config.get('num_patches')
+
+    num_vision_layers = config.get('num_vision_layers', config.get('n_layers_vision'))
+
+    num_decoder_layers = config.get('num_decoder_layers', config.get('n_layers_decoder'))
+
+    max_text_len = config.get('max_text_len', config.get('max_seq_len'))
+
+    num_vision_heads = config.get('num_vision_heads', 1)
+    num_decoder_heads = config.get('num_decoder_heads', 1)
+
+    mlp_hidden_vision = config.get('mlp_hidden_vision', 4 * d_vision)
+
+    mlp_hidden_text = config.get('mlp_hidden_text', 4 * d_text)
 
     # weight tensor
     def weight_initialize(*shape):
@@ -764,9 +779,9 @@ def initialize_vlm_parameters(config, seed=0):
     }
 
     # vision encoder blocks
-    for _ in range(config['num_vision_layers']):
+    for _ in range(num_vision_layers):
         params_dict['vision']['blocks'].append({
-            'num_heads': config['num_vision_heads'],
+            'num_heads': 'num_vision_heads',
             'ln1': layernorm_layer(d_vision),
             'attn': {
                 'q': linear_layer(d_vision, d_vision),
@@ -776,8 +791,8 @@ def initialize_vlm_parameters(config, seed=0):
             },
             'ln2': layernorm_layer(d_vision),
             'mlp': {
-                'first_linear': linear_layer(d_vision, config['mlp_hidden_vision']),
-                'second_linear': linear_layer(config['mlp_hidden_vision'], d_vision)
+                'first_linear': linear_layer(d_vision, mlp_hidden_vision),
+                'second_linear': linear_layer(mlp_hidden_vision, d_vision)
             },
         })
     
@@ -794,14 +809,14 @@ def initialize_vlm_parameters(config, seed=0):
 
     # positional embedding
     params_dict['pos_embedding'] = {
-        weight_initialize(config['max_text_len'], d_text)
+        weight_initialize(max_text_len, d_text)
     }
 
     # decoder block
     params_dict['decoder_blocks'] = []
-    for _ in range(config['num_decoder_layers']):
+    for _ in range(num_decoder_layers):
         params_dict['decoder_blocks'].append({
-            'num_heads': config['num_decoder_heads'],
+            'num_heads': num_decoder_heads,
             'ln1': layernorm_layer(d_text),
             'attn': {
                 'q': linear_layer(d_text, d_text),
@@ -811,8 +826,8 @@ def initialize_vlm_parameters(config, seed=0):
             },
             'ln2': layernorm_layer(d_text),
             'mlp': {
-                'first_linear': linear_layer(d_text, config['mlp_hidden_text']),
-                'second_linear': linear_layer(config['mlp_hidden_text'], d_text)
+                'first_linear': linear_layer(d_text, mlp_hidden_text),
+                'second_linear': linear_layer(mlp_hidden_text, d_text)
             },
         })
     
@@ -834,5 +849,26 @@ def initialize_vlm_parameters(config, seed=0):
     params_dict['num_image_tokens'] = config['num_image_tokens']
 
     return params_dict
+    pass
+
+# Step 58 - collect_parameters
+def collect_parameters(params):
+    # TODO: recursively collect every leaf torch.Tensor with requires_grad=True into a flat list
+    result = []
+
+    # recursively collect every leaf
+    if isinstance(params, dict):
+        for param in params.values():
+            result.extend(collect_parameters(param))
+    
+    elif isinstance(params, (list, tuple)):
+        for param in params:
+            result.extend(collect_parameters(param))
+    
+    elif isinstance(params, torch.Tensor):
+        if params.requires_grad is True and params.is_leaf:
+            result.append(params)
+
+    return result
     pass
 
