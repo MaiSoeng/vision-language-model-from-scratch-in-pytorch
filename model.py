@@ -750,13 +750,6 @@ def initialize_vlm_parameters(config, seed=0):
             .requires_grad_(True)
         )
     
-    # linear layer
-    def linear_layer(d_in, d_out):
-        return {
-            'w': weight_initialize(d_in, d_out),
-            'b': torch.zeros(d_out, requires_grad=True)
-        }
-    
     # layernorm
     def layernorm_layer(d_model):
         return {
@@ -819,8 +812,11 @@ def initialize_vlm_parameters(config, seed=0):
     
     # vision-language projector
     params_dict['projector'] = {
-        'first_linear': linear_layer(d_vision, d_text),
-        'second_linear': linear_layer(d_text, d_text)
+        'w1': weight_initialize(d_vision, d_text),
+        'b1': torch.zeros(d_text, requires_grad=True),
+
+        'w2': weight_initialize(d_text, d_text),
+        'b2': torch.zeros(d_text, requires_grad=True)
     }
 
     # token embedding
