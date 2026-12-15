@@ -1,0 +1,11 @@
+.venv/
+.cpu/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+runs/
+*.pt
+!checkpoints/flickr8k.pt
+*.pth
+.DS_Store

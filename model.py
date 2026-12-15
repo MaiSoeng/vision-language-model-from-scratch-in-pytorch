@@ -314,7 +314,7 @@ def vision_encoder_block(x, block_params, num_heads):
     # the pre-norm MHSA sublayer: y = x + Attn(LN(x))
     attn_params = block_params['attn']
     def attn_layer(ln_x):
-        return multi_head_self_attention(x, attn_params, num_heads, mask=None)
+        return multi_head_self_attention(ln_x, attn_params, num_heads, mask=None)
     y = pre_norm_sublayer(x, block_params['ln1_gamma'], block_params['ln1_beta'], attn_layer)
 
     # the pre-norm MLP sublayer
@@ -442,12 +442,14 @@ import torch
 def add_text_position_embeddings(text_embeddings, position_embeddings):
     """Add learnable position embeddings to text token embeddings.
 
-    text_embeddings: (T, D_lang)
+    text_embeddings: (..., T, D_lang)
     position_embeddings: (T_max, D_lang) with T_max >= T
-    returns: (T, D_lang)
+    returns: (..., T, D_lang)
     """
     # TODO: add the first T rows of position_embeddings to text_embeddings
-    T, D_lang = text_embeddings.shape
+    T, D_lang = text_embeddings.shape[-2:]
+    if T > position_embeddings.size(0):
+        raise ValueError("Text sequence exceeds the available position embeddings")
     pos_emb = position_embeddings[0:T, 0:D_lang]
     return text_embeddings + pos_emb
     
@@ -524,10 +526,10 @@ def build_label_tensor(token_ids, image_token_id, pad_token_id, num_image_tokens
 # Step 42 - build_causal_mask
 import torch
 
-def build_causal_mask(seq_len):
+def build_causal_mask(seq_len, *, device=None, dtype=None):
     """Return a (seq_len, seq_len) additive causal mask: 0 on/under diag, -inf above."""
     # TODO: build a lower-triangular additive mask with 0 allowed and -inf blocked
-    mask = torch.full((seq_len, seq_len), float('-inf'))
+    mask = torch.full((seq_len, seq_len), float('-inf'), device=device, dtype=dtype)
     return torch.triu(mask, diagonal=1)
     pass
 
@@ -537,8 +539,11 @@ def decoder_block(x, params, causal_mask):
     # self-attention sublayer
     attn_params = params['attn']
     def attn_layer(x):
-        multi_head_y = multi_head_self_attention(x.unsqueeze(0), attn_params, params['num_heads'], causal_mask)
-        return multi_head_y.squeeze(0)
+        single = x.ndim == 2
+        if single:
+            x = x.unsqueeze(0)
+        y = multi_head_self_attention(x, attn_params, params['num_heads'], causal_mask)
+        return y.squeeze(0) if single else y
     
     attn_y = pre_norm_sublayer(x, params['ln1']['gamma'], params['ln1']['beta'], attn_layer)
     
@@ -579,25 +584,24 @@ def language_model_head(x, w_out, b_out):
 
 # Step 47 - encode_image_to_tokens
 def encode_image_to_tokens(image, vision_params, projector_params):
-    # TODO: add a batch dim if needed, then compose the full pipeline:
-    # split -> flatten -> project -> prepend class token -> add positions
-    # -> vision encoder -> drop class token -> projector, and squeeze the batch dim.
+    """Encode a single image and return (N, D_text) projected patch embeddings."""
     if image.ndim == 3:
         image = image.unsqueeze(0)
-    image_patch = split_image_into_patches(image, vision_params['patch_size'])
+    return encode_image_batch(image, vision_params, projector_params).squeeze(0)
+
+
+def encode_image_batch(images, vision_params, projector_params):
+    """Encode (B, C, H, W) images to (B, N, D_text), preserving a singleton batch."""
+    image_patch = split_image_into_patches(images, vision_params['patch_size'])
     flat_patch = flatten_patches(image_patch)
-    patch_embeddings = project_patches_to_embeddings(flat_patch, 
-    vision_params['patch_proj_weight'], 
-    vision_params['patch_proj_bias'])
+    patch_embeddings = project_patches_to_embeddings(
+        flat_patch, vision_params['patch_proj_weight'], vision_params['patch_proj_bias']
+    )
     tokens_with_cls = prepend_class_token(patch_embeddings, vision_params['class_token'])
     patch_sequence = add_position_embeddings(tokens_with_cls, vision_params['position_embeddings'])
     encoded_tokens = vision_encoder(patch_sequence, vision_params, vision_params['num_heads'])
     patch_features = extract_patch_features(encoded_tokens)
-    image_tokens = vision_language_projector(patch_features, projector_params)
-    image_tokens = image_tokens.squeeze(0)
-
-    return image_tokens
-    pass
+    return vision_language_projector(patch_features, projector_params)
 
 # Step 48 - vision_language_forward
 def vision_language_forward(image, token_ids, params):
@@ -606,14 +610,31 @@ def vision_language_forward(image, token_ids, params):
         return params["emb"][token_ids] @ params["w_out"]
     
     image_tokens = encode_image_to_tokens(image, params['vision'], params['projector'])
-    multi_embeddings = build_multimodal_embeddings(token_ids, image_tokens,
-    params['embedding'], params['pos_embedding'], params['image_token_id'])
-    causal_mask = build_causal_mask(multi_embeddings.shape[0])
-    masked_embeddings = language_model_decoder(multi_embeddings, params['decoder_blocks'], causal_mask)
-    ln_embeddings = final_layer_norm(masked_embeddings, params['final_ln']['gamma'], params['final_ln']['beta'])
-    logits = language_model_head(ln_embeddings, params['lm_head']['w_out'], params['lm_head']['b_out'])
-    return logits
-    pass
+    multi_embeddings = build_multimodal_embeddings(
+        token_ids, image_tokens, params['embedding'], params['pos_embedding'], params['image_token_id']
+    )
+    return _decode_logits(multi_embeddings, params)
+
+
+def decode_caption_batch(image_tokens, text_ids, params):
+    """Return (B, T, V) next-token logits for right-padded (B, T) caption inputs.
+
+    Each row starts with <bos>. The leading <image> is implicit, so the first
+    text token uses position 1, just as in the single-example forward pass.
+    """
+    text = embed_token_ids(text_ids, params['embedding'])
+    text = add_text_position_embeddings(text, params['pos_embedding'][1:])
+    fused = torch.cat((image_tokens, text), dim=1)
+    return _decode_logits(fused, params, start=image_tokens.size(1))
+
+
+def _decode_logits(fused, params, start=0):
+    """Decode the full context, then project only the requested positions."""
+    mask = build_causal_mask(fused.size(-2), device=fused.device, dtype=fused.dtype)
+    hidden = language_model_decoder(fused, params['decoder_blocks'], mask)
+    norm = params['final_ln']
+    hidden = final_layer_norm(hidden[..., start:, :], norm['gamma'], norm['beta'])
+    return language_model_head(hidden, params['lm_head']['w_out'], params['lm_head']['b_out'])
 
 # Step 49 - shift_logits_and_labels
 import torch
@@ -719,7 +740,7 @@ def generate_caption(image, prompt_ids, params, max_new_tokens, temperature=1.0,
             filtered_logits = top_k_filter(scaled_logits, top_k)
             token_idx = sample_from_logits(filtered_logits)
         
-        token_ids = torch.cat((token_ids, torch.tensor([int(token_idx)])), 0)
+        token_ids = torch.cat((token_ids, token_ids.new_tensor([token_idx])), 0)
 
     return token_ids.tolist()
     pass
