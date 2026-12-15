@@ -906,6 +906,6 @@ def training_step(image, token_ids, labels, params, parameter_list, learning_rat
             if param.grad is not None:
                 param -= learning_rate * param.grad
         
-    return loss.item()
+    return loss
     pass
 
