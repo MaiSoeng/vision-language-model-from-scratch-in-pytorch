@@ -933,7 +933,7 @@ def run_training_loop(params, batch, num_steps, learning_rate):
         loss = training_step(batch['image'], batch['token_ids']
         , batch['labels'], params, parameter_list, learning_rate)
 
-        losses.append(loss)
+        losses.append(float(loss.detach()) if torch.is_tensor(loss) else loss)
     
     return losses
     pass
