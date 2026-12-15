@@ -421,6 +421,7 @@ def embed_token_ids(token_ids, embedding_matrix):
         Tensor of shape (T, D_lang).
     """
     # TODO: select the row of embedding_matrix for each token id
+    '''
     V, D_lang = emb.shape
     T = len(token_ids)
     embed_tok_ids = torch.zeros(T, D_lang)
@@ -430,7 +431,9 @@ def embed_token_ids(token_ids, embedding_matrix):
         embed_tok_ids[t, :] = embedding_matrix[idx, :]
         t += 1
     
-    return embed_tok_ids 
+    return embed_tok_ids
+    '''
+    return embedding_matrix[token_ids] 
     pass
 
 # Step 37 - add_text_position_embeddings
