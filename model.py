@@ -801,7 +801,8 @@ def initialize_vlm_parameters(config, seed=0):
             1, num_patches + 1, d_vision
         ),
         'blocks': [],
-        'final_ln': layernorm_layer(d_vision),
+        'final_ln_gamma': torch.ones(d_vision, requires_grad=True),
+        'final_ln_beta': torch.zeros(d_vision, requires_grad=True)
     }
 
     # vision encoder blocks
