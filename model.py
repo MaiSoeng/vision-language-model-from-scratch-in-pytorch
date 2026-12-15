@@ -498,7 +498,11 @@ def build_multimodal_embeddings(token_ids, image_tokens, embedding_matrix, posit
     embed_tok_ids = embed_token_ids(token_ids, embedding_matrix)
     text_emd = add_text_position_embeddings(embed_tok_ids, position_embeddings)
     image_place = find_image_placeholder_positions(token_ids, image_token_id)
-    multi_embed = insert_image_tokens(text_emd, image_tokens, image_place[0])
+    
+    multi_embed = text_emd
+    for pos in reversed(image_place):
+        multi_embed = insert_image_tokens(multi_embed, image_tokens, pos)
+
     return multi_embed
     pass
 
