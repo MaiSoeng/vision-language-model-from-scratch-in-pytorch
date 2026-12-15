@@ -782,14 +782,16 @@ def initialize_vlm_parameters(config, seed=0):
     for _ in range(num_vision_layers):
         params_dict['vision']['blocks'].append({
             'num_heads': num_vision_heads,
-            'ln1': layernorm_layer(d_vision),
+            'ln1_gamma': torch.ones(d_vision, requires_grad=True),
+            'ln1_beta': torch.zeros(d_vision, requires_grad=True),
             'attn': {
                 'q': linear_layer(d_vision, d_vision),
                 'k': linear_layer(d_vision, d_vision),
                 'v': linear_layer(d_vision, d_vision),
                 'out': linear_layer(d_vision, d_vision)
             },
-            'ln2': layernorm_layer(d_vision),
+            'ln2_gamma': torch.ones(d_vision, requires_grad=True),
+            'ln2_beta': torch.zeros(d_vision, requires_grad=True),
             'mlp': {
                 'first_linear': linear_layer(d_vision, mlp_hidden_vision),
                 'second_linear': linear_layer(mlp_hidden_vision, d_vision)
@@ -813,14 +815,16 @@ def initialize_vlm_parameters(config, seed=0):
     for _ in range(num_decoder_layers):
         params_dict['decoder_blocks'].append({
             'num_heads': num_decoder_heads,
-            'ln1': layernorm_layer(d_text),
+            'ln1_gamma': torch.ones(d_text, requires_grad=True),
+            'ln1_beta': torch.zeros(d_text, requires_grad=True),
             'attn': {
                 'q': linear_layer(d_text, d_text),
                 'k': linear_layer(d_text, d_text),
                 'v': linear_layer(d_text, d_text),
                 'out': linear_layer(d_text, d_text)
             },
-            'ln2': layernorm_layer(d_text),
+            'ln2_gamma': torch.ones(d_text, requires_grad=True),
+            'ln2_beta': torch.zeros(d_text, requires_grad=True),
             'mlp': {
                 'first_linear': linear_layer(d_text, mlp_hidden_text),
                 'second_linear': linear_layer(mlp_hidden_text, d_text)
@@ -887,11 +891,11 @@ def training_step(image, token_ids, labels, params, parameter_list, learning_rat
     loss = masked_mean_loss(per_position_losses, shifted_labels, ignore_index=-100)
     loss.backward()
 
-    #for param in parameter_list:
-
-
-
-
-    return loss
+    with torch.no_grad():
+        for param in parameter_list:
+            if param.grad is not None:
+                param -= learning_rate * param.grad
+        
+    return loss.item()
     pass
 
