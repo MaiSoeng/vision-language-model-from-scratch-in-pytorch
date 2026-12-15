@@ -837,11 +837,9 @@ def initialize_vlm_parameters(config, seed=0):
     for _ in range(num_decoder_layers):
         params_dict['decoder_blocks'].append({
             'num_heads': num_decoder_heads,
-            'ln1_gamma': torch.ones(d_text, requires_grad=True),
-            'ln1_beta': torch.zeros(d_text, requires_grad=True),
+            'ln1': layernorm_layer(d_text),
             'attn': attn_layer(d_text),
-            'ln2_gamma': torch.ones(d_text, requires_grad=True),
-            'ln2_beta': torch.zeros(d_text, requires_grad=True),
+            'ln2': layernorm_layer(d_text),
             'mlp': mlp_layer(d_text, mlp_hidden_text)
         })
     
