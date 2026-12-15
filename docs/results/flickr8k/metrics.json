@@ -1,0 +1,62 @@
+{
+  "dataset": "Flickr8k",
+  "images": {
+    "train": 6000,
+    "dev": 1000,
+    "test": 1000
+  },
+  "captions_per_image": 5,
+  "model": {
+    "image_size": 48,
+    "patch_size": 12,
+    "num_image_tokens": 16,
+    "d_vision": 64,
+    "d_text": 128,
+    "num_vision_layers": 1,
+    "num_decoder_layers": 2,
+    "num_vision_heads": 4,
+    "num_decoder_heads": 4,
+    "max_text_len": 48,
+    "vocab_size": 1663
+  },
+  "parameters": 934143,
+  "training": {
+    "device": "cpu",
+    "threads": 6,
+    "limit": null,
+    "epochs": 12,
+    "batch_size": 96,
+    "lr": 0.0015,
+    "seed": 42,
+    "min_count": 10
+  },
+  "python": "3.13.5",
+  "torch": "2.8.0+cpu",
+  "best_epoch": 6,
+  "best_val_loss": 2.8728337274387448,
+  "training_seconds": 687.8,
+  "scored_tokens": {
+    "train": 354339,
+    "dev": 59625,
+    "test": 59303
+  },
+  "greedy_max_words": 24,
+  "test_unknown_words": 2474,
+  "test": {
+    "loss": 2.8415669837677506,
+    "bleu": {
+      "bleu1": 47.08452041785375,
+      "bleu2": 26.682383120000928,
+      "bleu3": 13.830986396049502,
+      "bleu4": 7.640715957236534
+    },
+    "unique_captions": 179,
+    "shifted_image_loss": 3.0000673946360483,
+    "shifted_image_bleu": {
+      "bleu1": 42.35517568850902,
+      "bleu2": 21.39564610345538,
+      "bleu3": 10.029667674322404,
+      "bleu4": 5.473748813320214
+    }
+  }
+}

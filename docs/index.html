@@ -1,287 +1,293 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vision-Language Model from Scratch in PyTorch — Built on Deep-ML</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <meta name="description" content="A vision-language model in 62 PyTorch steps. Explore the Flickr8k captioning run, training curves, generated captions and source code.">
+  <title>Vision-Language Model from Scratch in PyTorch · MaiSoeng</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath fill='%23204bb5' d='M0 0h12v12H0zM0 14h12v12H0zM14 14h12v12H14z'/%3E%3Ccircle cx='20' cy='6' r='6' fill='%23ef7548'/%3E%3C/svg%3E">
+  <script>
+    const root = document.documentElement;
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+    let theme;
+    try { theme = localStorage.getItem("vlm-theme"); } catch {}
+    root.dataset.theme = theme || (systemTheme.matches ? "dark" : "light");
+  </script>
   <style>
-  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #09090b;
-      --surface: #18181b;
-      --surface-alt: #27272a;
-      --border: #27272a;
-      --text: #fafafa;
-      --text-muted: #a1a1a6;
-      --accent: #fafafa;
+      color-scheme: light;
+      --paper: #f8f7f1;
+      --ink: #152633;
+      --muted: #50616a;
+      --line: #cdd2cd;
+      --blue: #204bb5;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
     }
-  }
-  :root {
-    --bg: #ffffff;
-    --surface: #fafafa;
-    --surface-alt: #f4f4f5;
-    --border: #e4e4e7;
-    --text: #18181b;
-    --text-muted: #71717a;
-    --accent: #18181b;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    scroll-behavior: smooth;
-  }
-
-  .theme-toggle {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    z-index: 100;
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-  .theme-toggle:hover {
-    border-color: var(--text);
-  }
-  .theme-toggle svg {
-    width: 20px;
-    height: 20px;
-    stroke: var(--text);
-    fill: none;
-    stroke-width: 2;
-  }
-
-  .hero {
-    position: relative;
-    min-height: 600px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-alt) 100%);
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.05"/></svg>');
-    opacity: 0.3;
-    animation: drift 20s ease-in-out infinite;
-  }
-  @keyframes drift {
-    0%, 100% { transform: translate(0, 0); }
-    50% { transform: translate(10px, -10px); }
-  }
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    animation: fadeInUp 0.8s ease-out;
-  }
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .hero h1 {
-    font-family: var(--mono);
-    font-size: 48px;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-
-  .wrap { max-width: 900px; margin: 0 auto; padding: 96px 24px; }
-
-  .section {
-    scroll-margin-top: 100px;
-    animation: fadeIn 0.6s ease-out;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  .section-title {
-    font-family: var(--mono);
-    font-size: 14px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin: 0 0 32px;
-    font-weight: 600;
-  }
-  .input-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px;
-    margin-bottom: 64px;
-  }
-  .output-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px;
-    margin-bottom: 96px;
-    min-height: 100px;
-  }
-
-  .how-section { margin-bottom: 96px; }
-  .part-reveal {
-    margin-bottom: 48px;
-    animation: slideInLeft 0.6s ease-out;
-  }
-  @keyframes slideInLeft {
-    from { opacity: 0; transform: translateX(-20px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  .part-title {
-    font-family: var(--mono);
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0 0 16px;
-    color: var(--text);
-  }
-  .part-description {
-    color: var(--text-muted);
-    margin-bottom: 24px;
-    line-height: 1.7;
-  }
-  .diagram-container {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 250px;
-  }
-  .diagram-container svg {
-    max-width: 100%;
-    height: auto;
-    color: var(--text);
-  }
-
-  .footer {
-    text-align: center;
-    padding-top: 48px;
-    border-top: 1px solid var(--border);
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-  .footer a {
-    color: var(--text);
-    text-decoration: none;
-  }
-</style>
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #101a24;
+      --ink: #f5f4ea;
+      --muted: #b2c1cb;
+      --line: #344754;
+      --blue: #97baff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 1200px;
+      margin: auto;
+      padding: 0 clamp(20px, 5vw, 56px);
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.6 system-ui, sans-serif;
+    }
+    a { color: var(--blue); text-underline-offset: .22em; text-decoration-thickness: 1px; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+    header, nav, footer, .brand, .links { display: flex; align-items: center; gap: 24px; }
+    header, footer { padding: 20px 0; justify-content: space-between; }
+    header { border-bottom: 1px solid var(--line); }
+    header a { color: inherit; text-decoration: none; font-size: 15px; font-weight: 550; }
+    header a:hover { color: var(--blue); }
+    .brand { gap: 10px; font: 600 16px var(--mono); }
+    .brand svg { color: var(--blue); }
+    button:not([hidden]) {
+      display: grid;
+      place-items: center;
+      background: none;
+      border: 1px solid var(--line);
+      color: inherit;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+    }
+    button:hover { border-color: currentColor; }
+    [data-theme="dark"] button svg { transform: rotate(180deg); }
+    section { padding: clamp(44px, 6vw, 76px) 0; border-bottom: 1px solid var(--line); }
+    .hero, .columns { display: grid; align-items: center; gap: clamp(32px, 5vw, 72px); }
+    .hero { grid-template-columns: 1.35fr 1fr; }
+    .columns { grid-template-columns: 1fr 2fr; align-items: start; }
+    .columns + .columns { margin-top: 56px; }
+    .columns > * { min-width: 0; }
+    h1, h2, h3 { margin: 0; font: 400 42px/1.08 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+    h1 { font-size: clamp(44px, 5.7vw, 70px); text-wrap: balance; }
+    h1 em { white-space: nowrap; }
+    h2 { font-size: clamp(34px, 4.5vw, 52px); }
+    h3 { font-size: 32px; }
+    em { color: var(--blue); }
+    p { margin: 16px 0 0; max-width: 68ch; color: var(--muted); }
+    .hero p { font-size: clamp(17px, 1.6vw, 20px); max-width: 43ch; }
+    .label {
+      display: block;
+      color: var(--blue);
+      font: 600 13px/1.5 var(--mono);
+      letter-spacing: .085em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .links { margin-top: 28px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+    .primary {
+      color: var(--paper);
+      background: var(--blue);
+      padding: 12px 20px;
+      text-decoration: none;
+      border-radius: 5px;
+    }
+    .primary:hover { text-decoration: underline; }
+    .illustration { display: block; width: 100%; max-width: 460px; justify-self: center; }
+    dl {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px 12px;
+      margin: 32px 0 48px;
+      padding: 24px 0;
+      border-block: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+    dt { color: var(--muted); font-size: 15px; }
+    dd { margin: 6px 0 0; font-size: clamp(28px, 3.4vw, 42px); line-height: 1.15; letter-spacing: -.04em; }
+    figure { margin: 0; }
+    figure a { display: block; }
+    img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 6px; background: white; }
+    ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+    li { display: grid; grid-template-columns: 5em 1fr; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    li span { color: var(--blue); font: 15px/1.8 var(--mono); }
+    code { font: .91em var(--mono); }
+    pre {
+      margin: 0;
+      padding: 24px;
+      background: #192d3b;
+      color: #faf8ee;
+      border-radius: 6px;
+      overflow: auto;
+      line-height: 1.9;
+    }
+    pre code::before { content: "$ "; color: #a6c2ff; }
+    footer { color: var(--muted); font-size: 14px; padding-block: 30px; flex-wrap: wrap; }
+    @media (max-width: 820px) {
+      .hero, .columns { grid-template-columns: 1fr; gap: 24px; }
+      .illustration { max-width: 380px; }
+      h1 { font-size: clamp(32px, 9.4vw, 64px); }
+      .hero p { max-width: 58ch; }
+      .columns + .columns { margin-top: 40px; }
+      header, nav { gap: 16px; }
+    }
+    @media (max-width: 600px) {
+      body { font-size: 16px; }
+      nav a[href^="#"] { display: none; }
+      .brand { font-size: 14px; }
+      dl { grid-template-columns: repeat(2, 1fr); margin-bottom: 36px; }
+      pre { font-size: clamp(11px, 3.25vw, 15px); padding: 16px 12px; }
+      li { grid-template-columns: 4.2em 1fr; }
+      footer { gap: 10px; }
+    }
+  </style>
 </head>
-<body>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">
-    <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-  </button>
+<body id="top">
+  <header>
+    <a class="brand" href="#top">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true">
+        <path d="M0 0h12v12H0zM0 14h12v12H0zM14 14h12v12H14z"/>
+        <circle cx="20" cy="6" r="6" fill="#ef7548"/>
+      </svg>
+      MaiSoeng / VLM
+    </a>
+    <nav aria-label="Main">
+      <a href="#results">Results</a>
+      <a href="#model">Model</a>
+      <a href="#reproduce">Reproduce</a>
+      <a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch">GitHub ↗</a>
+      <button type="button" aria-label="Dark mode" title="Toggle dark mode" hidden>
+        <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <path d="M10 2a8 8 0 0 0 0 16z" fill="currentColor"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
 
-  <section class="hero" id="hero">
-    <div class="hero-content">
-      <h1>Vision-Language Model from Scratch in PyTorch</h1>
-    </div>
-  </section>
-
-  <div class="wrap">
-    
-
-    <section class="section how-section" id="how-section">
-      <h2 class="section-title">How it was built</h2>
-      
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 1: Patch Embedding and ViT Input</h3>
-              <p class="part-description">Turn a raw image tensor into a sequence of patch embeddings with a class token and learnable position embeddings.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 2: Multi-Head Self-Attention</h3>
-              <p class="part-description">Implement scaled dot-product attention from primitives and assemble it into a full multi-head self-attention module.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 3: MLP, Normalization, and Encoder Blocks</h3>
-              <p class="part-description">Build the position-wise MLP, layer normalization, pre-norm residual sublayers, and stack them into a vision encoder.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 4: Vision-to-Language Projector</h3>
-              <p class="part-description">Extract patch features and project them into the language model&#39;s embedding dimension with a two-layer MLP.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 5: Text Embedding and Multimodal Fusion</h3>
-              <p class="part-description">Build the tokenizer, embed text tokens, locate the image placeholder, and splice projected image tokens into the multimodal embedding sequence.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 6: Causal Decoder and Forward Pass</h3>
-              <p class="part-description">Build the masked transformer decoder, language modeling head, and wire up the full vision-language model forward pass.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 7: Loss and Caption Generation</h3>
-              <p class="part-description">Compute next-token cross-entropy loss with masking, then implement temperature, top-k, and sampling-based autoregressive generation.</p>
-              
-            </div>
-          
-            <div class="part-reveal" style="opacity: 1">
-              <h3 class="part-title">Part 8: Training Loop</h3>
-              <p class="part-description">Initialize parameters, run training steps with autograd, perform gradient descent updates, and execute a full training loop.</p>
-              
-            </div>
-          
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <span class="label">Image captioning · PyTorch</span>
+        <h1 id="title">A vision-language<br>model <em>from scratch</em></h1>
+        <p>How does a picture become a sentence? Follow an image through a vision transformer, a two-layer projector and a causal decoder, all built from PyTorch tensor operations.</p>
+        <div class="links">
+          <a class="primary" href="#results">Explore results ↓</a>
+          <a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch/blob/main/model.py">Read model.py ↗</a>
+        </div>
+      </div>
+      <svg class="illustration" viewBox="0 0 420 346" role="img" aria-label="Illustration of a mountain landscape divided into patches, with one row mapped to visual tokens.">
+        <defs>
+          <clipPath id="frame"><rect x="10" y="10" width="400" height="250" rx="6"/></clipPath>
+          <pattern id="grid" x="10" y="10" width="50" height="50" patternUnits="userSpaceOnUse">
+            <rect width="50" height="50" fill="none" stroke="var(--paper)" stroke-width="3"/>
+          </pattern>
+        </defs>
+        <g clip-path="url(#frame)">
+          <rect width="420" height="270" fill="#bcd9fb"/>
+          <circle cx="315" cy="71" r="39" fill="#ff7342"/>
+          <path fill="#8db5ee" d="M0 168 68 102 136 159 236 78 305 128 379 92 420 123V270H0Z"/>
+          <path fill="#3561c2" d="M0 180 70 142 154 50 273 175 350 148 420 199V270H0Z"/>
+          <path fill="#f9f6e9" d="M92 118 154 50 207 106 169 89 145 116 132 96Z"/>
+          <path fill="#193a84" d="M0 197 55 156 173 211 268 181 369 119 420 137V270H0Z"/>
+          <path fill="#9cbcab" d="M0 187Q83 192 147 229T420 200V270H0Z"/>
+          <path fill="#266761" d="M0 199Q70 218 104 264H0ZM250 267Q301 190 420 178V270Z"/>
+          <rect x="10" y="10" width="400" height="250" fill="url(#grid)"/>
+        </g>
+        <path d="M35 265v24 M85 265v24 M135 265v24 M185 265v24 M235 265v24 M285 265v24 M335 265v24 M385 265v24" stroke="currentColor" opacity=".55" stroke-dasharray="3 3"/>
+        <g stroke-width="12" stroke-linecap="round">
+          <path stroke="#266761" d="M21 300h28M321 300h28M371 300h28"/>
+          <path stroke="#9cbcab" d="M71 300h28M221 300h28M271 300h28"/>
+          <path stroke="#3561c2" d="M121 300h28M171 300h28"/>
+        </g>
+        <text x="210" y="336" text-anchor="middle" fill="var(--muted)" font-size="13" font-family="var(--mono)">Image patches → visual tokens</text>
+      </svg>
     </section>
 
-    <footer class="footer">
-      <p>Built by <strong>@MaiSoeng</strong> on <a href="https://deep-ml.com" target="_blank">Deep-ML</a></p>
-    </footer>
-  </div>
+    <section id="results" aria-labelledby="results-title">
+      <span class="label">01 / Experiment</span>
+      <h2 id="results-title">Flickr8k results</h2>
+      <p>The model trained on 6,000 images with five captions each. We selected the checkpoint using 1,000 validation images and evaluated it on 1,000 held-out test images.</p>
+      <dl>
+        <div><dt>Validation loss</dt><dd>2.873</dd></div>
+        <div><dt>Test loss</dt><dd>2.842</dd></div>
+        <div><dt>Test BLEU-1</dt><dd>47.08</dd></div>
+        <div><dt>Test BLEU-4</dt><dd>7.64</dd></div>
+      </dl>
 
+      <div class="columns">
+        <div>
+          <h3>Learning curves</h3>
+          <p>Validation loss reached its minimum at epoch <strong>6</strong>. The curves show how well the model predicts the next token given the image and the preceding reference words.</p>
+          <p><a href="results/flickr8k/loss.png">Open full chart ↗</a> &nbsp; <a href="results/flickr8k/history.csv">Training log ↓</a></p>
+        </div>
+        <figure>
+          <a href="results/flickr8k/loss.png"><img src="results/flickr8k/loss.png" alt="Training and validation cross-entropy by epoch on Flickr8k."></a>
+        </figure>
+      </div>
+      <div class="columns">
+        <div>
+          <h3>Generated captions</h3>
+          <p>These are the first six images in the test list. Starting with just the picture and a start token, the model generated <strong>179 distinct sentences</strong> across the full test set.</p>
+          <p>BLEU measures overlap with human captions on a 0–100 scale. Shifting the images by one position changed BLEU-4 from 7.64 to 5.47. Compare the objects and actions in each prediction with the photo.</p>
+          <p><a href="results/flickr8k/predictions.csv">All predictions ↓</a></p>
+          <p><a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch/tree/main/docs/results/flickr8k">Browse run files ↗</a></p>
+        </div>
+        <figure>
+          <a href="results/flickr8k/examples.png"><img src="results/flickr8k/examples.png" loading="lazy" alt="Examples of the model’s captions for held-out Flickr8k images."></a>
+        </figure>
+      </div>
+    </section>
+
+    <section class="columns" id="model" aria-labelledby="model-title">
+      <div>
+        <span class="label">02 / Architecture</span>
+        <h2 id="model-title">Inside the model</h2>
+        <p>The Flickr8k model has <strong>934,143</strong> parameters. Its implementation follows the original 62 steps, from the first patch to the training loop.</p>
+        <p><a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch/blob/main/model.py">Explore the implementation ↗</a></p>
+      </div>
+      <ol aria-label="Implementation steps">
+        <li><span>01–06</span>Split the image into patches and add positions.</li>
+        <li><span>07–19</span>Build multi-head attention from matrix operations.</li>
+        <li><span>20–29</span>Stack pre-norm blocks into a vision transformer.</li>
+        <li><span>30–33</span>Project patch features into the text embedding space.</li>
+        <li><span>34–41</span>Replace the image placeholder with visual tokens.</li>
+        <li><span>42–48</span>Decode the combined sequence with a causal mask.</li>
+        <li><span>49–56</span>Compute masked loss and generate captions.</li>
+        <li><span>57–62</span>Initialize weights and train with autograd.</li>
+      </ol>
+    </section>
+
+    <section class="columns" id="reproduce" aria-labelledby="reproduce-title">
+      <div>
+        <span class="label">03 / Reproduce</span>
+        <h2 id="reproduce-title">Run it locally</h2>
+        <p>Clone the <a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch">repository</a> and follow the <a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch#readme">README</a> for environment and data setup. Run these commands from the project root.</p>
+      </div>
+      <div>
+        <pre><code>python -m pip install -r requirements.txt</code>
+<code>python caption.py path/to/photo.jpg</code>
+<code>python train.py --device cpu --threads 6</code></pre>
+        <p>The repository includes the <a href="https://github.com/MaiSoeng/vision-language-model-from-scratch-in-pytorch/blob/main/checkpoints/flickr8k.pt">trained weights</a>. Caption a photo without downloading the dataset, or run the last command to train from scratch.</p>
+        <p>For a quick check without Flickr8k, run <code>python scaffold.py</code> on a single toy example.</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span>Built by <a href="https://github.com/MaiSoeng">@MaiSoeng</a> on <a href="https://deep-ml.com">Deep-ML</a>.</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
   <script>
-    function toggleTheme() {
-      const html = document.documentElement;
-      const isDark = html.style.colorScheme === 'dark';
-      html.style.colorScheme = isDark ? 'light' : 'dark';
-      localStorage.setItem('theme', isDark ? 'light' : 'dark');
-    }
-    function initTheme() {
-      const saved = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = saved === 'dark' || (saved === null && prefersDark);
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-    }
-    initTheme();
-    window.scrollToOutput = function() {
-      const output = document.getElementById('output-section');
-      output?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
+    const toggle = document.querySelector("button");
+    toggle.hidden = false;
+    toggle.setAttribute("aria-pressed", root.dataset.theme === "dark");
+    toggle.addEventListener("click", () => {
+      const dark = root.dataset.theme !== "dark";
+      root.dataset.theme = dark ? "dark" : "light";
+      toggle.setAttribute("aria-pressed", dark);
+      try { localStorage.setItem("vlm-theme", root.dataset.theme); } catch {}
+    });
   </script>
 </body>
 </html>
