@@ -779,6 +779,16 @@ def initialize_vlm_parameters(config, seed=0):
             'wo': weight_initialize(d_model, d_model),
             'bo': torch.zeros(d_model, requires_grad=True)
         }
+    
+    # mlp layer
+    def mlp_layer(d_model, d_hidden):
+        return {
+            'w1': weight_initialize(d_hidden, d_model),
+            'b1': torch.zeros(d_hidden, requires_grad=True),
+
+            'w2': weight_initialize(d_model, d_hidden),
+            'b2': torch.zeros(d_model, requires_grad=True),
+        }
 
     # vision encoder: Attn, MLP, LayerNorms
     params_dict['vision'] = {
@@ -803,10 +813,7 @@ def initialize_vlm_parameters(config, seed=0):
             'attn': attn_layer(d_vision),
             'ln2_gamma': torch.ones(d_vision, requires_grad=True),
             'ln2_beta': torch.zeros(d_vision, requires_grad=True),
-            'mlp': {
-                'first_linear': linear_layer(d_vision, mlp_hidden_vision),
-                'second_linear': linear_layer(mlp_hidden_vision, d_vision)
-            },
+            'mlp': mlp_layer(d_vision, mlp_hidden_vision)
         })
     
     # vision-language projector
@@ -831,10 +838,7 @@ def initialize_vlm_parameters(config, seed=0):
             'attn': attn_layer(d_text),
             'ln2_gamma': torch.ones(d_text, requires_grad=True),
             'ln2_beta': torch.zeros(d_text, requires_grad=True),
-            'mlp': {
-                'first_linear': linear_layer(d_text, mlp_hidden_text),
-                'second_linear': linear_layer(mlp_hidden_text, d_text)
-            },
+            'mlp': mlp_layer(d_text, mlp_hidden_text)
         })
     
     # final layernorm
