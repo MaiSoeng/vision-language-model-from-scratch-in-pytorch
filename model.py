@@ -496,10 +496,10 @@ import torch
 def build_multimodal_embeddings(token_ids, image_tokens, embedding_matrix, position_embeddings, image_token_id):
     # TODO: build fused multimodal embeddings by embedding text, adding positions, and splicing image tokens.
     embed_tok_ids = embed_token_ids(token_ids, embedding_matrix)
-    text_emd = add_text_position_embeddings(embed_tok_ids, position_embeddings)
+    text_emb = add_text_position_embeddings(embed_tok_ids, position_embeddings)
     image_place = find_image_placeholder_positions(token_ids, image_token_id)
     
-    multi_embed = text_emd
+    multi_embed = text_emb
     for pos in reversed(image_place):
         multi_embed = insert_image_tokens(multi_embed, image_tokens, pos)
 
@@ -853,9 +853,7 @@ def initialize_vlm_parameters(config, seed=0):
     }
 
     # image token id
-    params_dict['image_token_id'] = config.get(
-        'image_token_id', vocab_size - 1
-    )
+    params_dict['image_token_id'] = config.get('image_token_id', 1)
 
     # num image tokens
     params_dict['num_image_tokens'] = config['num_image_tokens']
