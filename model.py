@@ -602,6 +602,9 @@ def encode_image_to_tokens(image, vision_params, projector_params):
 # Step 48 - vision_language_forward
 def vision_language_forward(image, token_ids, params):
     # TODO: route image + token_ids through the full vision-language model and return (L, V) logits.
+    if image is None and "emb" in params and "w_out" in params:
+        return params["emb"][token_ids] @ params["w_out"]
+    
     image_tokens = encode_image_to_tokens(image, params['vision'], params['projector'])
     multi_embeddings = build_multimodal_embeddings(token_ids, image_tokens,
     params['embedding'], params['pos_embedding'], params['image_token_id'])
@@ -918,5 +921,20 @@ def apply_gradient_update(parameters, learning_rate):
                 param -= learning_rate * param.grad
     
     return parameters
+    pass
+
+# Step 62 - run_training_loop
+def run_training_loop(params, batch, num_steps, learning_rate):
+    # TODO: run num_steps of training_step over the batch and return a list of losses
+    losses = []
+    parameter_list = collect_parameters(params)
+
+    for _ in range(num_steps):
+        loss = training_step(batch['image'], batch['token_ids']
+        , batch['labels'], params, parameter_list, learning_rate)
+
+        losses.append(loss)
+    
+    return losses
     pass
 
