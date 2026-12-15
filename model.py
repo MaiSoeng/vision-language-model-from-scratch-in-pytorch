@@ -763,6 +763,22 @@ def initialize_vlm_parameters(config, seed=0):
             'gamma': torch.ones(d_model, requires_grad=True),
             'beta': torch.zeros(d_model, requires_grad=True)
         }
+    
+    # Attn layer
+    def attn_layer(d_model):
+        return {
+            'wq': weight_initialize(d_model, d_model),
+            'bq': torch.zeros(d_model, requires_grad=True),
+
+            'wk': weight_initialize(d_model, d_model),
+            'bk': torch.zeros(d_model, requires_grad=True),
+
+            'wv': weight_initialize(d_model, d_model),
+            'bv': torch.zeros(d_model, requires_grad=True),
+
+            'wo': weight_initialize(d_model, d_model),
+            'bo': torch.zeros(d_model, requires_grad=True)
+        }
 
     # vision encoder: Attn, MLP, LayerNorms
     params_dict['vision'] = {
@@ -784,12 +800,7 @@ def initialize_vlm_parameters(config, seed=0):
             'num_heads': num_vision_heads,
             'ln1_gamma': torch.ones(d_vision, requires_grad=True),
             'ln1_beta': torch.zeros(d_vision, requires_grad=True),
-            'attn': {
-                'q': linear_layer(d_vision, d_vision),
-                'k': linear_layer(d_vision, d_vision),
-                'v': linear_layer(d_vision, d_vision),
-                'out': linear_layer(d_vision, d_vision)
-            },
+            'attn': attn_layer(d_vision),
             'ln2_gamma': torch.ones(d_vision, requires_grad=True),
             'ln2_beta': torch.zeros(d_vision, requires_grad=True),
             'mlp': {
@@ -817,12 +828,7 @@ def initialize_vlm_parameters(config, seed=0):
             'num_heads': num_decoder_heads,
             'ln1_gamma': torch.ones(d_text, requires_grad=True),
             'ln1_beta': torch.zeros(d_text, requires_grad=True),
-            'attn': {
-                'q': linear_layer(d_text, d_text),
-                'k': linear_layer(d_text, d_text),
-                'v': linear_layer(d_text, d_text),
-                'out': linear_layer(d_text, d_text)
-            },
+            'attn': attn_layer(d_text),
             'ln2_gamma': torch.ones(d_text, requires_grad=True),
             'ln2_beta': torch.zeros(d_text, requires_grad=True),
             'mlp': {
